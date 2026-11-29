@@ -360,6 +360,9 @@ class LawLibrary:
             "fetched": act.fetched if act else "",
             "repealed": (act.article_warning(hit["heading"]) if act else ""),
             "article": hit["heading"],
+            # Which piece of a long section this is (search.split_long). The
+            # fee annex is six pieces, and they are six different excerpts.
+            "part": hit.get("part", 0),
             "chapter": chapter,
             "text": text,
             "score": hit["score"],
@@ -393,7 +396,13 @@ class LawLibrary:
         # can fill the top twelve on its own, and a search scoped to another
         # act would then come back empty even though that act matches.
         wide = SCOPED_POOL if act else max(limit * 3, RERANK_POOL)
-        hits = self.index.search(query, limit=wide, weak=weak,
+        # The WHOLE chunk, not its first 2400 characters: focus() below picks
+        # the lines that answer the question, and it cannot pick a line that
+        # was already cut off. The ANCPI fee table is one 7k-character chunk
+        # and "Extras de carte funciară pentru informare | 20" is past
+        # character 2400 — so a fee question was shown the top of the table
+        # and never the row with the amount.
+        hits = self.index.search(query, limit=wide, weak=weak, body_chars=None,
                                  char_budget=char_budget * (40 if act else 3))
         rows = [self._decorate(h) for h in hits]
         rows = self._rerank(rows, query)
@@ -411,6 +420,7 @@ class LawLibrary:
                     continue        # the act's H1 blob, not a citable article
                 row = self._decorate({
                     "path": chunk["path"], "heading": chunk["heading"],
+                    "part": chunk.get("part", 0),
                     "text": chunk["text"][:2400], "score": round(score, 3),
                 })
                 row["matched_by"] = "similarity"

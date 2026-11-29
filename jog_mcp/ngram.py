@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import math
 import re
+import threading
 from collections import Counter
 
 from . import search
@@ -77,10 +78,17 @@ class NgramFallback:
         self._chunks = chunks
         self._vecs = None
         self._idf: dict = {}
+        # The HTTP transport serves requests from worker threads. Unlocked,
+        # two first searches at once both appended into the same list, it came
+        # out longer than the corpus, and lawlib indexed past the end.
+        self._lock = threading.Lock()
 
     def _build(self) -> None:
-        if self._vecs is not None:
-            return
+        with self._lock:
+            if self._vecs is None:
+                self._build_locked()
+
+    def _build_locked(self) -> None:
         raw = []
         df: Counter = Counter()
         for c in self._chunks:
@@ -89,11 +97,12 @@ class NgramFallback:
             df.update(g.keys())
         n = len(raw) or 1
         self._idf = {t: math.log(1.0 + n / (1.0 + d)) for t, d in df.items()}
-        self._vecs = []
+        vecs = []
         for g in raw:
             v = {t: cnt * self._idf.get(t, 0.0) for t, cnt in g.items()}
             norm = math.sqrt(sum(x * x for x in v.values())) or 1.0
-            self._vecs.append({t: x / norm for t, x in v.items()})
+            vecs.append({t: x / norm for t, x in v.items()})
+        self._vecs = vecs            # published only when complete
 
     def score_all(self, query: str, limit: int = 5) -> list:
         """[(index_into_chunks, score)] best first, above MIN_SCORE."""

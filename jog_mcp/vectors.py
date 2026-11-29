@@ -225,8 +225,9 @@ class LawVectors:
 
     def rows(self, query: str, limit: int = POOL, act_id: str = "") -> list:
         """The articles closest in meaning to `query`, as lawlib rows, best
-        first, one row per article; only those above MIN_SIM, and only from
-        `act_id` when given. Raises EmbedError if Voyage fails."""
+        first, one row per piece of an article (search.split_long); only
+        those above MIN_SIM, and only from `act_id` when given. Raises
+        EmbedError if Voyage fails."""
         with self._lock:
             self._sync()
             found = self._index.search(query, limit=len(self._index.vecs))
@@ -240,7 +241,7 @@ class LawVectors:
             row = self.law._decorate({**c, "score": round(sim, 3)})
             if act_id and row["act_id"] != act_id:
                 continue
-            key = (row["act_id"], row["article"])
+            key = (row["act_id"], row["article"], row["part"])
             if key not in seen:
                 seen.add(key)
                 row["matched_by"] = "meaning"

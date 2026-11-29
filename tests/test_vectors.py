@@ -217,3 +217,37 @@ def test_every_golden_article_exists_in_the_corpus(law):
         for group in item["needed"]:
             for pair in recall.pairs(group):
                 assert pair in have, (item["id"], pair)
+
+
+# --- the pieces of a long section ---------------------------------------------
+
+def _anexa_parts(rows):
+    return [r["part"] for r in rows
+            if r["act_id"] == "ordin-16-2019" and r["article"] == "Anexă"]
+
+
+def test_each_piece_of_a_long_section_is_its_own_result(law):
+    """The fee annex is six chunks. Keyed on the article alone they collapsed
+    into whichever ranked first, and here that is a page of footnotes: the
+    table with the 2.3.2 row (intabulare, persoane fizice) was never shown."""
+    q = "tarif intabulare drept de proprietate persoana fizica"
+    first = _anexa_parts(law.search(q, limit=10))
+    assert first[0] != 0, "precondition: a footnote piece outranks the table"
+    law.vectors = FakeVectors(law)                 # meaning finds nothing
+    rows = retrieve.search(law, q, limit=10)
+    keys = [(r["act_id"], r["article"], r["part"]) for r in rows]
+    assert len(keys) == len(set(keys))             # each piece once
+    assert 0 in _anexa_parts(rows)
+    table = next(r for r in rows
+                 if r["act_id"] == "ordin-16-2019" and r["article"] == "Anexă"
+                 and r["part"] == 0)
+    assert "| 2.3.2. |" in table["text"]
+
+
+def test_the_meaning_index_returns_every_close_piece(tmp_path, fake_embed):
+    """One row per piece, not per article: otherwise the fusion above could
+    only ever see the annex piece meaning ranked first."""
+    law = load_corpus()
+    law.vectors = vectors.LawVectors(law, "key", str(tmp_path / "v.sqlite"))
+    parts = _anexa_parts(law.vectors.rows("tarif", act_id="ordin-16-2019"))
+    assert len(parts) > 1 and len(parts) == len(set(parts))

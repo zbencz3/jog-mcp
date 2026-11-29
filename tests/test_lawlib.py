@@ -325,3 +325,31 @@ def test_focus_leaves_a_short_section_alone():
 def test_focus_returns_everything_when_nothing_matches():
     """Better to hand back the section than to hand back nothing."""
     assert lawlib.focus(GRID, "zzzz qqqq") == GRID
+
+
+def test_the_similarity_fallback_survives_two_first_searches_at_once(monkeypatch):
+    """Two threads' first searches used to build the n-gram index into one
+    shared list, longer than the corpus: IndexError in lawlib.search. The
+    HTTP transport runs tool calls on worker threads, so this is reachable."""
+    import math
+    import threading
+    import time
+    from jog_mcp import ngram
+    real = math.sqrt
+    # Yield inside the build loop, so the threads really do interleave there.
+    monkeypatch.setattr(ngram.math, "sqrt", lambda x: (time.sleep(0.0003), real(x))[1])
+    grams = ngram.ngrams
+    monkeypatch.setattr(ngram, "ngrams", lambda t: (time.sleep(0.0003), grams(t))[1])
+    chunks = [{"heading": f"Articolul {i}", "text": f"dezmembrarea imobilului {i}"}
+              for i in range(120)]
+    fb, out, go = NgramFallback(chunks), [], threading.Barrier(6)
+
+    def search():
+        go.wait()
+        out.append(fb.score_all("dezmembrarii imobilelor", limit=500))
+    threads = [threading.Thread(target=search) for _ in range(6)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert len(out) == 6
+    assert len(fb._vecs) == len(chunks)
+    assert all(0 <= i < len(chunks) for hits in out for i, _ in hits)

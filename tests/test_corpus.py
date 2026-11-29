@@ -211,3 +211,26 @@ def test_find_exact_ignores_diacritics_and_spacing(law):
     found = {(r["act_id"], r["article"])
              for r in retrieve.find_exact(law, "servituti   de trecere")}
     assert ("codul-urbanism-169-2026", "Articolul 256") in found
+
+
+# --- a long table: the row that answers is shown -----------------------------
+
+FEE_HEADER = "| Grupă servicii | Cod | Serviciu | Tarif (lei)"
+
+
+@pytest.mark.parametrize("question,act", [
+    ("Care este tariful pentru un extras de carte funciară pentru informare?", ""),
+    ("Cât costă un extras de carte funciară pentru informare?", "ordin-16-2019"),
+])
+def test_a_fee_question_is_shown_the_row_that_answers_it(law, question, act):
+    """The ANCPI fee table is one ~7k-character chunk. The index used to cut
+    every hit to its first 2400 characters BEFORE focus() chose the lines to
+    show, and "2.7.2. Extras de carte funciară pentru informare | 20" sits
+    past that cut: the question got the top of the table and no amount."""
+    shown = [r["text"] for r in retrieve.search(law, question, act=act)
+             if r["act_id"] == "ordin-16-2019" and r["article"] == "Anexă"]
+    assert shown, question
+    table = [t for t in shown if "| 2.7.2. |" in t]
+    assert table, [t[:120] for t in shown]
+    # ...with the header row, or "20" is a number without a unit.
+    assert table[0].startswith(FEE_HEADER)

@@ -47,7 +47,12 @@ def search(law, query: str, limit: int = 5, act: str = "") -> list:
         print(f"[jog-mcp] meaning search unavailable, keywords only: {e}",
               file=sys.stderr)
         return words[:limit]
-    key = lambda r: (r["act_id"], r["article"])        # noqa: E731
+    # One excerpt per PIECE, not per article: a section too long to index
+    # whole is several chunks, and keyed on the article alone they collapsed
+    # into whichever ranked first — for a fee question, a page of footnotes
+    # from the annex instead of the table. Each key is still unique within a
+    # ranking, so no article votes twice in the fusion.
+    key = lambda r: (r["act_id"], r["article"], r.get("part", 0))  # noqa: E731
     by_key = {}
     for r in words:
         by_key.setdefault(key(r), r)
@@ -55,7 +60,7 @@ def search(law, query: str, limit: int = 5, act: str = "") -> list:
         if key(r) not in by_key:
             by_key[key(r)] = dict(r, text=focus(r["text"], query))
     order = vectors.rrf([list(dict.fromkeys(key(r) for r in words)),
-                         [key(r) for r in close]],
+                         list(dict.fromkeys(key(r) for r in close))],
                         weights=[1.0, vectors.VECTOR_WEIGHT])
     return [by_key[k] for k in order[:limit]]
 

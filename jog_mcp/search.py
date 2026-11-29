@@ -275,8 +275,12 @@ class Index:
         return total * (hit_terms / len(qterms)) ** 0.5
 
     def search(self, query: str, limit: int = 6,
-               char_budget: int = 9000, weak: str = "") -> list[dict]:
+               char_budget: int = 9000, weak: str = "",
+               body_chars: int | None = 2400) -> list[dict]:
         """Top sections for a question, newest-first within equal scores.
+
+        body_chars cuts each hit to its first N characters; None returns the
+        whole chunk, for a caller that picks the relevant lines itself.
 
         char_budget caps what goes back to the model: a tool result is re-sent
         on every later turn, so an unbounded dump is paid for many times
@@ -294,11 +298,15 @@ class Index:
         scored.sort(key=lambda p: -p[0])
         out, used = [], 0
         for s, c in scored[:limit * 3]:
-            body = c["text"][:2400]
-            if used + len(body) > char_budget and out:
+            body = c["text"] if body_chars is None else c["text"][:body_chars]
+            # A whole chunk is charged as 2400 at most: its caller keeps only
+            # the lines that matter, and charging the full length would shrink
+            # the candidate pool every time a long table ranked.
+            cost = min(len(body), 2400)
+            if used + cost > char_budget and out:
                 break
-            used += len(body)
-            out.append({k: c[k] for k in ("id", "path", "area", "title", "heading")}
+            used += cost
+            out.append({k: c[k] for k in ("id", "path", "area", "title", "heading", "part")}
                        | {"text": body, "score": round(s, 3)})
             if len(out) >= limit:
                 break

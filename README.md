@@ -6,7 +6,7 @@ registration regulation, the new urbanism code, the land-fund law, ANCPI fees
 and the relevant books of the Civil and Fiscal codes. It has 18 acts and about
 2,400 articles, taken verbatim from [legislatie.just.ro](https://legislatie.just.ro).
 
-Python 3.10+, read-only, no API key needed. **141 tests, pytest**, all passing.
+Python 3.10+, read-only, no API key needed. **146 tests, pytest**, all passing.
 An optional Voyage key adds meaning-based search on top of keywords, and
 `python -m jog_mcp.recall` measures what it buys.
 
@@ -235,7 +235,7 @@ uv pip install -e '.[dev]'
 .venv/bin/pytest
 ```
 
-The 141 tests cover the parser against real portal markup, exact citation,
+The 146 tests cover the parser against real portal markup, exact citation,
 act-reference resolution, every repeal case (whole act, partial, agreement
 with the portal's own "Abrogat." stamps) and the security properties. They
 also run a question benchmark against the real corpus that checks each
