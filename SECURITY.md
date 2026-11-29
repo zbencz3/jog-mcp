@@ -107,6 +107,28 @@ statute text reaches a model, as data. Every refresh is a git diff to review
 before committing, so a changed or tampered page shows up as a change to the
 law before anyone serves it.
 
+## 8. Meaning search sends queries to a third party, and is off by default
+
+With `VOYAGE_API_KEY` set, the server calls one fixed host,
+`api.voyageai.com`, and sends it two things: the statute text, once, and the
+text of every `search_law` query. Without the key it makes no outbound call
+at all.
+
+A query is whatever the model chose to search for. A model that has been
+handed private material, or injected instructions, can put either into a
+query, and it will then reach Voyage. The destination is a fixed vendor and
+not an address an attacker picks, so this is not the open exfiltration channel
+a web tool is. It is still a place where text leaves the machine. Leave the
+key unset on a deployment where that matters.
+
+The vector cache is written under `~/.cache/jog-mcp`, never inside `acts/`;
+the corpus stays read-only (`tests/test_lawlib.py::test_corpus_never_writes`).
+A Voyage failure degrades search to keywords and is reported on stderr with
+the service's full reply, never on stdout, which is the MCP channel
+(`tests/test_vectors.py::test_when_voyage_fails_the_tool_answers_on_keywords_and_stderr_says_why`).
+A nonsense query still returns nothing
+(`tests/test_vectors.py::test_nothing_scores_above_the_floor_for_nonsense`).
+
 ## Not defended against
 
 - **A model that ignores its instructions.** The server makes citations

@@ -6,7 +6,9 @@ registration regulation, the new urbanism code, the land-fund law, ANCPI fees
 and the relevant books of the Civil and Fiscal codes. It has 18 acts and about
 2,400 articles, taken verbatim from [legislatie.just.ro](https://legislatie.just.ro).
 
-Python 3.10+, read-only, no API key needed. **124 tests, pytest**, all passing.
+Python 3.10+, read-only, no API key needed. **141 tests, pytest**, all passing.
+An optional Voyage key adds meaning-based search on top of keywords, and
+`python -m jog_mcp.recall` measures what it buys.
 
 *Jog* is Hungarian for "law". The server is built for people who ask questions
 in Hungarian or Romanian and must quote Romanian law at a land-registry
@@ -129,7 +131,9 @@ corpus, because the statute is the authority on its own vocabulary.
 
 ## How search works
 
-It's pure Python with no embeddings, no vector database and no API key.
+By default it's pure Python with no embeddings, no vector database and no
+API key. [Meaning search](#meaning-search-optional) is an optional second
+ranking, fused with this one.
 `search.py` is a BM25-style keyword index with diacritic folding and a
 5-character prefix stem. The stem handles Hungarian agglutination and the
 dropped diacritics of fast typing. The ranking also does the following:
@@ -147,6 +151,62 @@ dropped diacritics of fast typing. The ranking also does the following:
 - **N-gram fallback.** A character-n-gram similarity search tops up thin
   results. Its score floor was measured on this corpus: useful matches score
   0.20–0.35 and noise scores 0.06–0.12.
+
+## Meaning search (optional)
+
+Keyword search can't find an article that shares no word with the question,
+and for a Hungarian question about Romanian law that is the usual case. With a
+[Voyage AI](https://www.voyageai.com) key set, `search_law` also ranks every
+article by meaning and fuses the two rankings:
+
+```bash
+export VOYAGE_API_KEY=...        # optional; without it nothing changes
+.venv/bin/jog-mcp --stats        # last line says whether meaning search is on
+```
+
+- **Embeddings.** Each article is embedded once with `voyage-4-large`, with
+  its act name and article heading in front of the text. Chunks are embedded
+  as documents and questions as queries, because Voyage encodes the two
+  differently.
+- **Cache.** Vectors live in `~/.cache/jog-mcp/vectors.sqlite`, keyed by a
+  hash of model and text. A corpus refresh re-embeds only the articles whose
+  text changed, and vectors from two models are never compared.
+- **Fusion.** Reciprocal rank fusion merges the keyword and meaning rankings
+  by rank, not by score: a keyword score and a cosine similarity are not the
+  same kind of number.
+- **Floor.** Every query has a nearest article, so meaning hits below a
+  measured similarity floor are dropped. Off-topic and gibberish queries
+  scored 0.09–0.24 on this corpus and real hits 0.31 or more. A nonsense
+  query still returns nothing.
+- **Failure.** If Voyage can't be reached, `search_law` answers from keywords
+  alone and writes Voyage's full reply to stderr.
+
+What is sent to Voyage: the statute text, which is public, and each search
+query. See [SECURITY.md](SECURITY.md) before enabling it on a server that
+handles anything private.
+
+### Measured
+
+`eval/golden.yaml` holds 12 questions, 8 of them Hungarian, and the articles a
+correct answer needs: 18 facts in all. `python -m jog_mcp.recall` checks where
+each needed article ranks, with no model involved:
+
+```bash
+.venv/bin/python -m jog_mcp.recall --glossary glossary.sample.md
+```
+
+| Facts found (of 18) | top 1 | top 5 | top 10 |
+|---|---|---|---|
+| Keywords only | 2 | 3 | 6 |
+| Meaning only | 5 | 12 | 15 |
+| Fused, what `search_law` returns | 4 | 12 | 15 |
+
+Read it with two cautions. Twelve questions is a small set: one fact is five
+points, so it shows large effects and can't rank similar setups. And keywords
+look weak here partly because the shipped glossary is a five-row sample; with
+a full glossary the keyword ranking does better and fusion adds to it. The
+questions that still fail need three or four different articles at once,
+which one search can't return. A model calling the tool several times can.
 
 ## Refreshing the corpus
 
@@ -175,7 +235,7 @@ uv pip install -e '.[dev]'
 .venv/bin/pytest
 ```
 
-The 124 tests cover the parser against real portal markup, exact citation,
+The 141 tests cover the parser against real portal markup, exact citation,
 act-reference resolution, every repeal case (whole act, partial, agreement
 with the portal's own "Abrogat." stamps) and the security properties. They
 also run a question benchmark against the real corpus that checks each

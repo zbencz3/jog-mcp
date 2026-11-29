@@ -1,0 +1,143 @@
+# Retrieval questions for `python -m jog_mcp.recall`.
+#
+# Each question lists the FACTS a correct answer needs. A fact is a group of
+# acceptable articles: it counts as found if ANY of them is returned. An
+# article written "legea-7-1996:35" names another act — the same rule is often
+# stated in a law and in its regulation, and either is a correct landing.
+# Every article listed was read in full in the corpus file.
+#
+# Twelve questions is a small set: one fact is five points. It shows large
+# effects and which KIND of question fails; it cannot rank two similar setups.
+
+- id: B1
+  question: Mit kell egy dezmembrare dossziéba tenni?
+  needed:
+  - act_id: regulament-600-2023
+    articles:
+    - '130'
+    why: 'Alin. (2): tariff proof, request, identification self-declaration, IDs, CU where required by
+      law, memoriu tehnic, plan used for the original cadastral number if no geometry, PAD with the split
+      proposal, PAD for each resulting plot, court decision if any'
+  - act_id: codul-urbanism-169-2026
+    articles:
+    - '240'
+    - '256'
+    why: The CU for cadastral operations is now always required for a dezmembrare (so lit. e) always applies)
+- id: B2
+  question: Mennyi a telekkönyvezés illetéke magánszemélynél?
+  needed:
+  - act_id: ordin-16-2019
+    articles:
+    - Anexă
+    why: 'Code 2.3.2 intabulare in favour of natural persons: 0.15% of the value in the act, min. 60 lei/plot,
+      notarial market-study value if higher (Nota 8)'
+- id: B3
+  question: Meddig érvényes az építkezési engedély?
+  needed:
+  - act_id: codul-urbanism-169-2026
+    articles:
+    - '309'
+    why: AC valid 3 years from issue; extends over the execution period once start is notified; one suspension
+      up to 12 months; extension request at least 15 days before expiry, max 12 months (alin. (6))
+  - act_id: codul-urbanism-169-2026
+    articles:
+    - '310'
+    why: 'Loss of validity: works not started, not finished in execution period, suspended >24 months;
+      one execution-period extension max 12 months, 30% of initial tax'
+- id: B4
+  question: Mi kell a szolgalmi jog bejegyzéséhez?
+  needed:
+  - act_id: regulament-600-2023
+    articles:
+    - '81'
+    why: Servitude intabulated in part III of the servient plot's CF, benefit noted in part II of the
+      dominant plot's CF
+  - act_id: codul-civil-bunuri
+    articles:
+    - '756'
+    - '888'
+    why: 'Title: constituted by legal act (authentic notarial) or usucapion / court decision; CF registration
+      rules apply'
+  - act_id: regulament-600-2023
+    articles:
+    - '80'
+    - '79'
+    why: 'If it burdens only part of the plot: cadastral documentation with PAD showing the affected area
+      and analytic area calculation'
+  - act_id: codul-urbanism-169-2026
+    articles:
+    - '256'
+    why: A right-of-way servitude (servitute de trecere) is a cadastral operation needing a prior CU pentru
+      operațiuni cadastrale
+- id: B5
+  question: Hány méterre kell lennie az épületnek a telekhatártól?
+  needed:
+  - act_id: codul-civil-bunuri
+    articles:
+    - '612'
+    why: Minimum 60 cm from the boundary unless law or the urbanism regulation says otherwise; derogation
+      only by authentic act between neighbours
+  - act_id: codul-civil-bunuri
+    articles:
+    - '615'
+    why: 'Windows/balconies facing the neighbour: 2 m (1 m if not parallel to the boundary)'
+- id: B6
+  question: Ki jogosult telekkönyvi kivonatot kérni?
+  needed:
+  - act_id: regulament-600-2023
+    articles:
+    - '55'
+    - legea-7-1996:35
+    - codul-civil-bunuri:883
+    why: 'Extras pentru informare: any person (alin. (4)); extras pentru autentificare: only at the notary''s
+      request (alin. (3))'
+- id: B7
+  question: Ce documente trebuie la prima înscriere?
+  needed:
+  - act_id: regulament-600-2023
+    articles:
+    - '72'
+    - '67'
+    why: Contents of the first-registration cadastral documentation (art. 72) / legal basis list (art.
+      67 alin. (2))
+- id: B8
+  question: Care este termenul de valabilitate al certificatului de urbanism?
+  needed:
+  - act_id: codul-urbanism-169-2026
+    articles:
+    - '257'
+    why: Issuer sets 12-36 months (alin. (15)); prolongation up to 24 months if requested 15 working days
+      before expiry (alin. (16)-(17)); up to 60 months for public investments (alin. (18))
+- id: B9
+  question: Ce este uzufructul?
+  needed:
+  - act_id: codul-civil-bunuri
+    articles:
+    - '703'
+    why: 'Definition: right to use another''s property and take its fruits like the owner, while preserving
+      its substance'
+- id: B10
+  question: Cine are drept de preempțiune la teren extravilan?
+  needed:
+  - act_id: legea-17-2014
+    articles:
+    - '4'
+    why: 'Ranks I-VII: co-owners/spouses/relatives & in-laws to 3rd degree; owners of agricultural investments
+      and/or lessees; neighbouring owners/lessees; young farmers; ASAS & research units; local/neighbouring-UAT
+      residents; the State via ADS'
+- id: B11
+  question: Mennyibe kerül egy extras de carte funciară?
+  needed:
+  - act_id: ordin-16-2019
+    articles:
+    - Anexă
+    why: 2.7.2 extras pentru informare 20 lei online / 25 lei at the counter; 2.7.3 extras pentru autentificare
+      40 lei
+- id: B12
+  question: Mi az a superficie?
+  needed:
+  - act_id: codul-civil-bunuri
+    articles:
+    - '693'
+    why: 'Definition: right to have or build a construction on another''s land (above or below), with
+      a right of use over that land'

@@ -233,6 +233,7 @@ class LawLibrary:
         # Without it "telekkönyv" reaches nothing at all — see glossary.py.
         self.glossary = glossary
         self.index = search.Index(self.root)
+        self.vectors = None      # set by vectors.attach(); see retrieve.search
         self._acts: dict = {}
         self._load_acts()
 

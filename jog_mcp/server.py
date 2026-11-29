@@ -46,7 +46,9 @@ from pydantic import Field
 
 from .glossary import Glossary
 from .lawlib import LawLibrary
+from . import vectors
 from .retrieve import find_exact as _find_exact
+from .retrieve import search as _search
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAX_TEXT = 6000           # per article returned; the longest real one is ~5k
@@ -73,8 +75,10 @@ def load_corpus(config_path: str = "", acts_root: str = "",
     except (OSError, yaml.YAMLError):
         pass
     gloss = Glossary(glossary_path) if glossary_path else None
-    return LawLibrary(root or os.path.join(REPO, "acts"), tracked=tracked,
-                      glossary=gloss)
+    law = LawLibrary(root or os.path.join(REPO, "acts"), tracked=tracked,
+                     glossary=gloss)
+    # Optional: with VOYAGE_API_KEY set, search_law also ranks by meaning.
+    return vectors.attach(law)
 
 
 # Every tool here only reads. Declaring it lets a client show the difference
@@ -156,7 +160,7 @@ def build(corpus: LawLibrary) -> MCPServer:
                             f"Ask again naming one of them.")
                 known = ", ".join(a.act_id for a in corpus.acts())
                 return f"No act matches '{act}'. Tracked acts: {known}"
-        rows = corpus.search(query, limit=limit, act=act)
+        rows = _search(corpus, query, limit=limit, act=act)
         if not rows:
             return (f"No article matches {query!r}"
                     + (f" in {act}" if act else "")
@@ -397,6 +401,8 @@ def main(argv: list | None = None) -> int:
                   f"fetched {a.fetched or '?'}")
         print(f"{s['acts']} acts · {s['articles']} articles · "
               f"{s['sections']} sections · {s['terms']} terms")
+        print("meaning search: " + (corpus.vectors.model if corpus.vectors
+                                    else "off (set VOYAGE_API_KEY to enable)"))
         return 0
     if not corpus.acts():
         print(f"no acts in {corpus.root} — run `jog-mcp-fetch` first",
