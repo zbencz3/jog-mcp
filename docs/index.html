@@ -89,6 +89,8 @@ footer .k { display: inline-block; width: 90px; color: var(--muted); }
   border-radius: 4px; padding: 6px 9px; font-size: 12px; color: var(--fg); max-width: 260px; z-index: 2;
 }
 .tip span { display: block; color: var(--dim); }
+.answer { white-space: pre-wrap; word-break: break-word; font: inherit; font-size: 12.5px; color: var(--fg);
+  background: var(--bg-elev); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 14px; margin: 8px 0 0; }
 </style>
 </head>
 <body>
@@ -106,7 +108,7 @@ footer .k { display: inline-block; width: 90px; color: var(--muted); }
     <p class="bio">
       This page lists what I built into it from the standard retrieval
       playbook (chunking, embeddings, BM25, hybrid search, agentic search,
-      evaluation), what each piece measurably changed, and what is still open.
+      evaluation, citations), what each piece measurably changed, and what is still open.
     </p>
     <div class="stats">
       <div class="stat"><b>3 &rarr; 12</b><span>of 18 needed articles in the top 5, keywords vs hybrid</span></div>
@@ -252,6 +254,68 @@ footer .k { display: inline-block; width: 90px; color: var(--muted); }
     <p class="note"><b>What it shows.</b> Acts form their own islands without ever being told which act a text belongs to. Repealed law sits on top of its replacement: for 425 of the 476 pieces of the repealed Regulation 700/2014, the closest text in any other act is in Regulation 600/2023, which replaced it, at a median similarity of 0.91. They say nearly the same thing, which is exactly why repeal has to be tracked as data and cannot be left to similarity.</p>
   </section>
 
+  <section aria-labelledby="cite-h">
+    <pre class="prompt"><span class="muted">$</span> evaluate --mode cited</pre>
+    <h2 id="cite-h">Citations, tried</h2>
+    <p class="lede">An experiment with the Claude API's citations feature. It runs in a private deployment of this engine and is not in the public repository yet.</p>
+    <ol class="items">
+      <li>
+        <div class="head"><span class="idx">01</span><h3>What changes</h3><span class="kind new">span-level citations</span></div>
+        <p>Normally the model types its citations: "[Law 7/1996, art. 28]"
+        is text it wrote, and nothing checks that the sentence in front of
+        the bracket is what that article says. Here each retrieved article is
+        sent as its own document with citations switched on. The reply comes
+        back in pieces, and each piece that rests on an article carries the
+        exact characters it quoted and which document they are in. The API
+        extracts the quote, so it cannot be a paraphrase or an article number
+        the model remembered.</p>
+        <p>The model is told not to type law citations at all. The source
+        list under the answer is built from what the API attached: act,
+        article, consolidation, link, and a repeal warning where one applies.</p>
+      </li>
+      <li>
+        <div class="head"><span class="idx">02</span><h3>An answer</h3><span class="kind">Sonnet 5.5, excerpt</span></div>
+        <p>Question: "Mennyibe kerül egy extras de carte funciară?" (How much does a land-book extract cost?)</p>
+        <pre class="answer">Az Ordin 16/2019 tarifatáblázata szerint az extras de carte funciară pentru informare 20 lei, az extras de carte funciară pentru autentificare 40 lei.
+
+- A táblázat sora: 2.7.2. Extras de carte funciară pentru informare | 20 | imobil [1].
+- Az autentificare-extras (a notár kéri): 2.7.3. Extras de carte funciară pentru autentificare | 40 | imobil [1].
+&hellip;
+
+Források:
+[1] Ordinul ANCPI 16/2019 — a hivatali illetékek (tarife), Anexă — verzió: MONITORUL OFICIAL nr. 30 din 10 ianuarie 2019 — https://legislatie.just.ro/Public/DetaliiDocumentAfis/307651 (korpusz: 2026-09-20)</pre>
+      </li>
+      <li>
+        <div class="head"><span class="idx">03</span><h3>The stricter score found a bug</h3><span class="kind new">finding</span></div>
+        <p>Scored on attached citations, a fact counts only when a real quote
+        from the right article is behind it. On the first run, both models
+        failed that same fee question, and the reason was not the model. The
+        fee table is one 7,000-character chunk; an older step cut every
+        retrieved chunk to its first 2,400 characters before choosing the
+        relevant lines, and the row with the price sat further down. The
+        model had been answering "I cannot see the amount" all along.</p>
+        <p>The existing answer evaluation had scored that reply as correct,
+        because it named the right annex. Two more defects surfaced on the
+        way: the pieces of a long section collapsed into whichever ranked
+        first, and a fallback index was built without a lock. All three are
+        fixed and pinned by tests.</p>
+      </li>
+    </ol>
+    <div class="scroll" style="margin-top:18px">
+      <table>
+        <thead><tr><th>Answers on the private set (38 facts)</th><th class="n">facts cited</th><th class="n">text with no citation</th><th class="n">cost per question</th></tr></thead>
+        <tbody>
+          <tr><td>Typed citations, Sonnet 5.5</td><td class="n">30</td><td class="n">not measurable</td><td class="n">subscription</td></tr>
+          <tr class="hl"><td>API citations, Sonnet 5.5</td><td class="n">29</td><td class="n">48%</td><td class="n">about $0.07</td></tr>
+          <tr><td>API citations, Haiku 5.5</td><td class="n">28</td><td class="n">58%</td><td class="n">under $0.01</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Costs are computed from the token counts the API reported (about 25,000 input tokens per question, sixteen articles each) at list prices. The typed-citation row is a looser score: it counts a mention of the article, with or without its text. "Text with no citation" includes ordinary explanation and connecting words, so it is a comparison between models, not a count of errors.</p>
+    <p class="note"><b>When it is worth using.</b> When someone will act on the answer and needs to check it: a fee, a deadline, a list of required documents, anything quoted to a client or at a counter. The answer then arrives with the passage that backs each statement. It is not worth it for quick orientation questions, and it has two costs: it runs on the metered API, and it works from one retrieval, so it cannot search again the way the agentic mode does.</p>
+    <p class="note"><b>Is the small model enough?</b> Close, with one real weakness. Haiku 5.5 cited nearly as many facts at well under a tenth of the price, and its explanations read much like Sonnet's. But on one question in twenty, in both runs, it wrote out a correct list of required documents without quoting the article, so nothing in that answer could be verified. For a mode whose whole purpose is verification, that makes Sonnet the default and Haiku an option only with a check that rejects an answer carrying no citation.</p>
+  </section>
+
   <section aria-labelledby="open-h">
     <pre class="prompt"><span class="muted">$</span> cat TODO</pre>
     <h2 id="open-h">Not built yet</h2>
@@ -272,15 +336,10 @@ footer .k { display: inline-block; width: 90px; color: var(--muted); }
       </li>
       <li>
         <div class="head"><span class="idx">03</span><h3>Grading what the answer says</h3><span class="kind open">open</span></div>
-        <p>Today's answer evaluation checks which articles were cited and that
-        no repealed one was relied on. It does not check that the explanation
-        of a correctly cited article is right.</p>
-      </li>
-      <li>
-        <div class="head"><span class="idx">04</span><h3>Span-level citations</h3><span class="kind open">open</span></div>
-        <p>Using the Claude API's citations feature so each sentence of an
-        answer is tied to the exact passage it came from, with the act,
-        article and source link attached.</p>
+        <p>The answer evaluation checks which articles were cited and that no
+        repealed one was relied on. API citations now tie each statement to a
+        passage, but nothing yet checks that the explanation built around a
+        correct quote is itself right.</p>
       </li>
     </ol>
   </section>
@@ -314,9 +373,10 @@ footer .k { display: inline-block; width: 90px; color: var(--muted); }
       <li>
         <div class="head"><span class="idx">04</span><h3>Checking claims, not only citations</h3></div>
         <p>An answer can cite the right article and explain it wrongly. Since
-        people act on these answers, this is the largest unmeasured risk. A
-        grader that checks each claim against the retrieved text, and
-        span-level citations, both address it.</p>
+        people act on these answers, this is the largest unmeasured risk. Span-level
+        citations now show which statements have a passage behind them; a
+        grader that checks each claim against that passage is the missing
+        half.</p>
       </li>
     </ol>
     <p class="note" style="margin-top:18px"><b>What I am not spending time on:</b> tuning fusion weights, swapping embedding models again, or changing the chunking. The current question set cannot show a difference, and tuning against it would be fitting to noise.</p>
