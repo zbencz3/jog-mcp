@@ -6,7 +6,7 @@ registration regulation, the new urbanism code, the land-fund law, ANCPI fees
 and the relevant books of the Civil and Fiscal codes. It has 18 acts and about
 2,400 articles, taken verbatim from [legislatie.just.ro](https://legislatie.just.ro).
 
-Python 3.10+, read-only, no API key needed. **164 tests, pytest**, all passing.
+Python 3.10+, read-only, no API key needed. **166 tests, pytest**, all passing.
 An optional Voyage key adds meaning-based search on top of keywords, and
 `python -m jog_mcp.recall` measures what it buys.
 
@@ -233,6 +233,12 @@ export ANTHROPIC_API_KEY=...     # needed; every run is billed by Anthropic
   `--limit` (articles to retrieve, default 12) and `--glossary`, as for the
   server.
 
+It answers from what one search returns, so it is only as good as that
+search. Set `VOYAGE_API_KEY` as well: asked "Cât costă un extras de carte
+funciară pentru informare?" with keyword search alone, it did not retrieve
+the fee table and said it could not see the amount; with meaning search on,
+it quoted the row (20 lei).
+
 The limit: it retrieves once and the model cannot search again. A question
 whose answer is spread over articles that one search does not return gets a
 partial answer, which says what it couldn't cover. A model calling the MCP
@@ -265,7 +271,7 @@ uv pip install -e '.[dev]'
 .venv/bin/pytest
 ```
 
-The 164 tests cover the parser against real portal markup, exact citation,
+The 166 tests cover the parser against real portal markup, exact citation,
 act-reference resolution, every repeal case (whole act, partial, agreement
 with the portal's own "Abrogat." stamps) and the security properties. They
 also run a question benchmark against the real corpus that checks each

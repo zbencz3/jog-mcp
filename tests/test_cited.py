@@ -238,3 +238,24 @@ def test_without_the_sdk_main_says_how_to_install_it(monkeypatch, capsys):
     monkeypatch.setitem(sys.modules, "anthropic", None)     # import now fails
     assert cited.main(["Ce este uzufructul?"]) == 1
     assert "pip install 'jog-mcp[cited]'" in capsys.readouterr().err
+
+
+def test_missing_credentials_are_one_clear_line_not_a_traceback(capsys):
+    """The SDK raises a TypeError at request time when no key is set."""
+    sdk_words = ('"Could not resolve authentication method. Expected one of api_key, '
+                 'auth_token, or credentials to be set."')
+
+    def no_key(**kw):
+        raise TypeError(sdk_words)
+    client = NS(messages=NS(create=no_key), beta=NS(messages=NS(create=no_key)))
+    assert cited.main(["Ce este uzufructul?"], client=client) != 0
+    err = capsys.readouterr().err
+    assert "ANTHROPIC_API_KEY" in err and sdk_words in err and "Traceback" not in err
+
+
+def test_an_unrelated_type_error_is_not_swallowed():
+    def bug(**kw):
+        raise TypeError("unsupported operand type(s) for +: 'int' and 'str'")
+    client = NS(messages=NS(create=bug), beta=NS(messages=NS(create=bug)))
+    with pytest.raises(TypeError):
+        cited.main(["Ce este uzufructul?"], client=client)

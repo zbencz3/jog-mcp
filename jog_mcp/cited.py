@@ -211,6 +211,14 @@ def _ask(client, req: dict):
         raise CitedError(f"Claude API HTTP {e.status_code}: {e.message}") from e
     except anthropic.APIConnectionError as e:
         raise CitedError(f"Claude API unreachable: {type(e).__name__}: {e}") from e
+    except TypeError as e:
+        # With no credentials the SDK builds a client happily and fails here,
+        # at request time, with a TypeError — a traceback for the commonest
+        # first-run mistake. Only that one message is turned into ours.
+        if "authentication" not in str(e):
+            raise
+        raise CitedError("no Anthropic credentials: set ANTHROPIC_API_KEY "
+                         f"(the SDK said: {e})") from e
     if msg.stop_reason == "refusal":
         d = getattr(msg, "stop_details", None)
         raise CitedError("the model declined to answer (stop_reason refusal"
