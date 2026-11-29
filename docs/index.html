@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>jog-mcp — retrieval, built and measured</title>
+<meta name="description" content="Hybrid search over Romanian cadastre law for an MCP server: what was built from the RAG playbook, what it measurably changed, and what is still open.">
+<style>
+:root {
+  --bg: #0a0a0a; --bg-elev: #121212; --fg: #e8e8e8; --muted: #6b6b6b; --dim: #9a9a9a;
+  --accent: #00ff9d; --accent-dim: rgba(0, 255, 157, 0.18); --rule: #1f1f1f;
+  --kind-bg: #161616; --warn: #f4af00;
+  --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--mono);
+  font-size: 14px; line-height: 1.65; -webkit-font-smoothing: antialiased;
+  background-image:
+    radial-gradient(1200px 600px at 80% -10%, rgba(0, 255, 157, 0.04), transparent 60%),
+    radial-gradient(800px 400px at -10% 110%, rgba(0, 255, 157, 0.03), transparent 60%);
+  background-attachment: fixed;
+}
+main { max-width: 760px; margin: 0 auto; padding: 64px 24px 96px; }
+@media (max-width: 600px) { main { padding: 36px 18px 72px; } body { font-size: 13.5px; } }
+a { color: var(--accent); text-decoration: none; border-bottom: 1px solid var(--accent-dim); }
+a:hover { border-bottom-color: var(--accent); }
+.muted { color: var(--muted); }
+.prompt { font-size: 12px; color: var(--accent); margin: 0 0 8px; letter-spacing: 0.02em; }
+.prompt .muted { margin-right: 6px; }
+h1 { font-size: clamp(28px, 6vw, 38px); letter-spacing: -0.01em; margin: 0 0 6px; font-weight: 600; }
+.tagline { margin: 0 0 16px; color: var(--accent); font-size: 15px; }
+.bio { color: var(--dim); max-width: 62ch; margin: 0 0 14px; }
+header { margin-bottom: 48px; }
+section { margin: 56px 0; }
+h2 { font-size: 17px; margin: 0 0 6px; font-weight: 600; }
+.lede { color: var(--dim); margin: 0 0 18px; max-width: 64ch; }
+
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 28px 0 0; }
+@media (max-width: 600px) { .stats { grid-template-columns: 1fr; } }
+.stat { border: 1px solid var(--rule); background: var(--bg-elev); border-radius: 6px; padding: 14px 16px; }
+.stat b { display: block; font-size: 24px; font-weight: 600; color: var(--accent); line-height: 1.2; }
+.stat span { color: var(--dim); font-size: 12px; }
+
+.items { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.items > li { padding: 18px 0; border-bottom: 1px solid var(--rule); }
+.head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+.idx { font-size: 11px; color: var(--muted); letter-spacing: 0.08em; }
+.head h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.kind { font-size: 11px; padding: 2px 8px; border: 1px solid var(--rule); background: var(--kind-bg); border-radius: 999px; color: var(--dim); white-space: nowrap; }
+.kind.new { color: var(--accent); border-color: var(--accent-dim); }
+.kind.open { color: var(--warn); border-color: rgba(244, 175, 0, 0.25); }
+.items p { margin: 0; color: var(--dim); max-width: 66ch; }
+.items p + p { margin-top: 8px; }
+code { color: var(--fg); background: var(--kind-bg); padding: 1px 5px; border-radius: 3px; font-size: 12.5px; }
+
+.scroll { overflow-x: auto; margin: 0 0 14px; }
+table { border-collapse: collapse; width: 100%; min-width: 440px; font-size: 13px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--rule); }
+th { color: var(--muted); font-weight: 400; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+tr.hl td { color: var(--accent); }
+.bar { display: inline-block; height: 8px; background: var(--accent); border-radius: 2px; vertical-align: middle; margin-right: 8px; opacity: 0.85; }
+.bar.base { background: var(--muted); }
+.note { color: var(--dim); font-size: 12.5px; max-width: 66ch; margin: 0 0 10px; }
+.note b { color: var(--fg); font-weight: 600; }
+footer { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--rule); color: var(--dim); font-size: 12.5px; }
+footer ul { list-style: none; padding: 0; margin: 0; }
+footer li { margin: 4px 0; }
+footer .k { display: inline-block; width: 90px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <pre class="prompt"><span class="muted">$</span> python -m jog_mcp.recall</pre>
+    <h1>jog-mcp</h1>
+    <p class="tagline">Retrieval, built and measured</p>
+    <p class="bio">
+      jog-mcp is an MCP server that gives Claude the verbatim text of Romanian
+      surveying and cadastre law. The people asking are Hungarian speakers, the
+      law is Romanian, and an answer gets quoted at a land-registry counter, so
+      a wrong article is worse than no answer.
+    </p>
+    <p class="bio">
+      This page lists what I built into it from the standard retrieval
+      playbook (chunking, embeddings, BM25, hybrid search, agentic search,
+      evaluation), what each piece measurably changed, and what is still open.
+    </p>
+    <div class="stats">
+      <div class="stat"><b>3 &rarr; 12</b><span>of 18 needed articles in the top 5, keywords vs hybrid</span></div>
+      <div class="stat"><b>18 acts</b><span>about 2,400 articles, verbatim from the official portal</span></div>
+      <div class="stat"><b>141 tests</b><span>none of them needs a network or an API key</span></div>
+    </div>
+  </header>
+
+  <section aria-labelledby="built-h">
+    <pre class="prompt"><span class="muted">$</span> ls built/</pre>
+    <h2 id="built-h">What is built</h2>
+    <p class="lede">Each item names the idea, what it looks like in this project, and why it is there.</p>
+    <ol class="items">
+      <li>
+        <div class="head"><span class="idx">01</span><h3>Chunking by structure</h3><span class="kind">chunking</span></div>
+        <p>One chunk per article, because Romanian law is already cut into
+        articles and a citation points at one. Very long articles and fee
+        tables are split at paragraph breaks for indexing only, so a table row
+        is never cut in half and <code>get_article</code> still returns the
+        whole article.</p>
+      </li>
+      <li>
+        <div class="head"><span class="idx">02</span><h3>Context travels with the chunk</h3><span class="kind new">contextual retrieval, by hand</span></div>
+        <p>A later piece of a long article reads "(7) The term in paragraph
+        (5)&hellip;" and says nothing about which law it belongs to. Before
+        embedding, each chunk gets its act's name and article heading in
+        front. It is the free version of contextual retrieval: no model call,
+        because the structure already holds the context.</p>
+      </li>
+      <li>
+        <div class="head"><span class="idx">03</span><h3>Keyword search (BM25-style)</h3><span class="kind">lexical</span></div>
+        <p>A pure-Python index with length normalisation, diacritic folding
+        (both encodings of Romanian &#537; and &#539;, and text typed with no
+        diacritics at all) and a five-character prefix stem for inflected
+        Romanian and agglutinated Hungarian. This is what finds exact
+        identifiers: an article number, a fee, "15%".</p>
+      </li>
+      <li>
+        <div class="head"><span class="idx">04</span><h3>Embeddings</h3><span class="kind new">semantic</span></div>
+        <p>Every article is embedded once with Voyage
+        <code>voyage-4-large</code>. Articles are embedded as documents and
+        questions as queries, because the model encodes the two differently.
+        A Hungarian question and the Romanian article that answers it share
+        no words; an embedding compares what they are about.</p>
+      </li>
+      <li>
+        <div class="head"><span class="idx">05</span><h3>A vector cache that follows the corpus</h3><span class="kind new">operations</span></div>
+        <p>Vectors are stored in SQLite under a hash of model and text. When
+        the law is amended, only the articles whose text changed are embedded
+        again. Vectors from two models can never be compared by accident,
+        because a different model is a different set of hashes.</p>
+      </li>
+      <li>
+        <div class="head"><span class="idx">06</span><h3>Hybrid search with reciprocal rank fusion</h3><span class="kind new">hybrid</span></div>
+        <p>The keyword ranking and the meaning ranking are merged by rank,
+        never by score: a BM25 score and a cosine similarity are not the same
+        kind of number. An article that ranks well in both lists rises above
+        one that tops a single list. Meaning is weighted 2:1 over keywords.</p>
+      </li>
+      <li>
+        <div class="head"><span class="idx">07</span><h3>A similarity floor</h3><span class="kind new">precision</span></div>
+        <p>Every query has a nearest article, including "pizza recipe". On
+        this corpus, off-topic and gibberish queries scored 0.09 to 0.24
+        against their best match, and real hits 0.31 or more. Anything under
+        0.27 is dropped, so a nonsense query still returns nothing instead of
+        a plausible-looking article.</p>
+      </li>
+      <li>
+        <div class="head"><span class="idx">08</span><h3>Agentic search</h3><span class="kind">MCP tools</span></div>
+        <p>The retriever is a tool the model calls, not a fixed pipeline.
+        Claude can search, read, search again in Romanian legal terms, look an
+        article up by number, scan for a literal phrase, or read an act's
+        outline. Five read-only tools: <code>search_law</code>,
+        <code>get_article</code>, <code>find_exact</code>,
+        <code>outline</code>, <code>list_acts</code>.</p>
+      </li>
+      <li>
+        <div class="head"><span class="idx">09</span><h3>Retrieval evaluated on its own</h3><span class="kind new">evaluation</span></div>
+        <p>A question set lists, for each question, the articles a correct
+        answer needs. One script reports where each of them ranks, with no
+        model in the loop, in under a minute. Every change to chunking,
+        ranking or fusion is judged against that number before an answer is
+        ever generated.</p>
+      </li>
+      <li>
+        <div class="head"><span class="idx">10</span><h3>Graceful failure</h3><span class="kind new">reliability</span></div>
+        <p>Embeddings are optional. With no API key the server is pure
+        Python and makes no outbound call. If the embedding service fails
+        mid-question, search answers from keywords alone and logs the
+        service's full reply, never a shortened one.</p>
+      </li>
+      <li>
+        <div class="head"><span class="idx">11</span><h3>Repealed law is never shown as current</h3><span class="kind">domain rule</span></div>
+        <p>A repealed act, or one repealed article of a living act, is flagged
+        on every result with what replaced it. Retrieval that ranks dead law
+        first is the most damaging failure here, so it is tested as a trap,
+        not left to the model.</p>
+      </li>
+      <li>
+        <div class="head"><span class="idx">12</span><h3>A written threat model</h3><span class="kind">security</span></div>
+        <p>The server serves only public statute, has no write tool, and never
+        turns a tool argument into a file path. Retrieved text is reference
+        material, never instructions. With embeddings on, search queries leave
+        the machine for one fixed vendor; that is documented, and off by
+        default.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="measured-h">
+    <pre class="prompt"><span class="muted">$</span> cat results.txt</pre>
+    <h2 id="measured-h">What it changed</h2>
+    <p class="lede">Twelve benchmark questions, eight of them in Hungarian, needing 18 articles between them. The number is how many of the 18 each method returned.</p>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Search method</th><th class="n">top 1</th><th>top 5</th><th class="n">top 10</th></tr></thead>
+        <tbody>
+          <tr><td>Keywords only</td><td class="n">2</td><td><span class="bar base" style="width:20px"></span>3</td><td class="n">6</td></tr>
+          <tr><td>Meaning only</td><td class="n">5</td><td><span class="bar" style="width:80px"></span>12</td><td class="n">15</td></tr>
+          <tr class="hl"><td>Hybrid, what the tool returns</td><td class="n">4</td><td><span class="bar" style="width:80px"></span>12</td><td class="n">15</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Reproduce it: <code>python -m jog_mcp.recall --glossary glossary.sample.md</code>. The questions are in <code>eval/golden.yaml</code>.</p>
+    <p class="note"><b>Keywords look weaker here than they are.</b> The public repository ships a five-row sample glossary for turning Hungarian terms into Romanian. With a full glossary the keyword ranking does better, and that is where fusion beats meaning alone.</p>
+    <p class="note"><b>On a larger private question set</b> (20 questions, 38 needed facts, a full glossary, the same engine), the excerpts handed to the model held 29 of the 38 facts, up from 18. Answers generated from one retrieval then cited 30 of 38, up from 17 to 19. Answers from the agentic mode were already at 34 to 36 and stayed there: a model that searches several times was compensating for weak single searches all along.</p>
+    <p class="note"><b>Model choice mattered more than tuning.</b> <code>voyage-4-large</code> found 26 of 38 facts in its top 16 against 20 for <code>voyage-4</code>. Fusion weights moved the score by one to three facts, which a set this small cannot tell from noise.</p>
+  </section>
+
+  <section aria-labelledby="open-h">
+    <pre class="prompt"><span class="muted">$</span> cat TODO</pre>
+    <h2 id="open-h">Not built yet</h2>
+    <p class="lede">Ideas from the same playbook that are not in the code.</p>
+    <ol class="items">
+      <li>
+        <div class="head"><span class="idx">01</span><h3>Reranking</h3><span class="kind open">open</span></div>
+        <p>Retrieve fifty candidates, then have a stronger model score each
+        against the question and keep the best few. Plausible, but retrieval
+        is no longer the main limit, and the question set is too small to
+        show whether it helps.</p>
+      </li>
+      <li>
+        <div class="head"><span class="idx">02</span><h3>Model-written chunk context</h3><span class="kind open">open</span></div>
+        <p>Having Claude write a sentence that situates each chunk in its
+        document. The hand-made prefix covers the obvious case for free; the
+        full version waits for a measurement that could justify it.</p>
+      </li>
+      <li>
+        <div class="head"><span class="idx">03</span><h3>Grading what the answer says</h3><span class="kind open">open</span></div>
+        <p>Today's answer evaluation checks which articles were cited and that
+        no repealed one was relied on. It does not check that the explanation
+        of a correctly cited article is right.</p>
+      </li>
+      <li>
+        <div class="head"><span class="idx">04</span><h3>Span-level citations</h3><span class="kind open">open</span></div>
+        <p>Using the Claude API's citations feature so each sentence of an
+        answer is tied to the exact passage it came from, with the act,
+        article and source link attached.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section aria-labelledby="next-h">
+    <pre class="prompt"><span class="muted">$</span> sort --by=impact next.txt</pre>
+    <h2 id="next-h">What would move quality next</h2>
+    <p class="lede">In the order I would do them. The first one is not a technique.</p>
+    <ol class="items">
+      <li>
+        <div class="head"><span class="idx">01</span><h3>A bigger, expert-reviewed question set</h3></div>
+        <p>With 38 facts, one fact is almost three points, so a real
+        improvement and noise look the same. The expected articles were picked
+        by reading the corpus and have not been reviewed by a practising
+        surveyor. Around fifty reviewed questions, including ones built on
+        exact identifiers, would make every later number trustworthy.</p>
+      </li>
+      <li>
+        <div class="head"><span class="idx">02</span><h3>Coverage of the corpus</h3></div>
+        <p>Some real questions cannot be answered because the norm that
+        answers them is not among the 18 acts. No ranking fixes a missing
+        law. The questions the system declines are the list of what to add.</p>
+      </li>
+      <li>
+        <div class="head"><span class="idx">03</span><h3>Multi-part questions</h3></div>
+        <p>Nearly every fact still missed belongs to a question that needs
+        three or four different articles at once. One search cannot return
+        several unrelated things. Splitting the question before retrieval
+        would close most of the gap between one-shot and agentic answers.</p>
+      </li>
+      <li>
+        <div class="head"><span class="idx">04</span><h3>Checking claims, not only citations</h3></div>
+        <p>An answer can cite the right article and explain it wrongly. Since
+        people act on these answers, this is the largest unmeasured risk. A
+        grader that checks each claim against the retrieved text, and
+        span-level citations, both address it.</p>
+      </li>
+    </ol>
+    <p class="note" style="margin-top:18px"><b>What I am not spending time on:</b> tuning fusion weights, swapping embedding models again, or changing the chunking. The current question set cannot show a difference, and tuning against it would be fitting to noise.</p>
+  </section>
+
+  <footer>
+    <ul>
+      <li><span class="k">source</span><a href="https://github.com/zbencz3/jog-mcp">github.com/zbencz3/jog-mcp</a></li>
+      <li><span class="k">security</span><a href="https://github.com/zbencz3/jog-mcp/blob/main/SECURITY.md">SECURITY.md</a></li>
+      <li><span class="k">author</span><a href="https://zbencz3.github.io/portfolio/">Zsolt Bencze</a></li>
+      <li><span class="k">licence</span>code MIT; the statute text is public Romanian legislation</li>
+    </ul>
+  </footer>
+</main>
+</body>
+</html>
