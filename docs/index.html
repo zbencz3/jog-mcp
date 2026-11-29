@@ -307,13 +307,15 @@ Források:
         <tbody>
           <tr><td>Typed citations, Sonnet 5.5</td><td class="n">30</td><td class="n">not measurable</td><td class="n">subscription</td></tr>
           <tr class="hl"><td>API citations, Sonnet 5.5</td><td class="n">29</td><td class="n">48%</td><td class="n">about $0.07</td></tr>
+          <tr><td>API citations, Opus 5.5</td><td class="n">29</td><td class="n">46%</td><td class="n">about $0.14</td></tr>
           <tr><td>API citations, Haiku 5.5</td><td class="n">28</td><td class="n">58%</td><td class="n">under $0.01</td></tr>
+          <tr><td>Haiku 5.5, uncited answers retried on Sonnet</td><td class="n">29</td><td class="n">49%</td><td class="n">about $0.01</td></tr>
         </tbody>
       </table>
     </div>
     <p class="note">Costs are computed from the token counts the API reported (about 25,000 input tokens per question, sixteen articles each) at list prices. The typed-citation row is a looser score: it counts a mention of the article, with or without its text. "Text with no citation" includes ordinary explanation and connecting words, so it is a comparison between models, not a count of errors.</p>
     <p class="note"><b>When it is worth using.</b> When someone will act on the answer and needs to check it: a fee, a deadline, a list of required documents, anything quoted to a client or at a counter. The answer then arrives with the passage that backs each statement. It is not worth it for quick orientation questions, and it has two costs: it runs on the metered API, and it works from one retrieval, so it cannot search again the way the agentic mode does.</p>
-    <p class="note"><b>Is the small model enough?</b> Close, with one real weakness. Haiku 5.5 cited nearly as many facts at well under a tenth of the price, and its explanations read much like Sonnet's. But on one question in twenty, in both runs, it wrote out a correct list of required documents without quoting the article, so nothing in that answer could be verified. For a mode whose whole purpose is verification, that makes Sonnet the default and Haiku an option only with a check that rejects an answer carrying no citation.</p>
+    <p class="note"><b>Is the small model enough?</b> With one guard, yes. On its own, Haiku 5.5 cited nearly as many facts at well under a tenth of the price, but now and then it wrote out a correct list of required documents without quoting the article, so nothing in that answer could be verified. The guard is small: when articles were attached and the reply carries no citation at all, the question is asked once more on Sonnet. With it, Haiku matched Sonnet and Opus on this set, and two questions in twenty took the second call. The larger model bought nothing here: Opus 5.5 scored the same as Sonnet at twice the price. On 38 facts a one-fact gap is noise, so read this as "no visible difference", not as proof the models are equal.</p>
   </section>
 
   <section aria-labelledby="open-h">
