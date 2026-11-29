@@ -129,6 +129,21 @@ the service's full reply, never on stdout, which is the MCP channel
 A nonsense query still returns nothing
 (`tests/test_vectors.py::test_nothing_scores_above_the_floor_for_nonsense`).
 
+## 9. Cited answers send the question and the statute to Anthropic
+
+`python -m jog_mcp.cited` is a separate command, not part of the MCP server:
+the server still never calls a model. A person runs it with their own
+`ANTHROPIC_API_KEY`, and it sends one fixed host, Anthropic's API, the
+question and the text of the articles retrieved for it. The statute is
+public; the question is whatever the person typed, so don't put anything in it
+that may not leave the machine.
+
+The retrieved text is passed as citable documents, never as instructions: the
+system prompt is a constant in `jog_mcp/cited.py`, and the request has no
+tools, so text in an article can at worst skew one answer, not make the model
+act (`tests/test_cited.py::test_the_request_carries_documents_and_the_rules_and_no_sampling_knobs`).
+The `anthropic` SDK is an optional extra that the server never imports.
+
 ## Not defended against
 
 - **A model that ignores its instructions.** The server makes citations

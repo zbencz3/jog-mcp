@@ -6,7 +6,7 @@ registration regulation, the new urbanism code, the land-fund law, ANCPI fees
 and the relevant books of the Civil and Fiscal codes. It has 18 acts and about
 2,400 articles, taken verbatim from [legislatie.just.ro](https://legislatie.just.ro).
 
-Python 3.10+, read-only, no API key needed. **146 tests, pytest**, all passing.
+Python 3.10+, read-only, no API key needed. **164 tests, pytest**, all passing.
 An optional Voyage key adds meaning-based search on top of keywords, and
 `python -m jog_mcp.recall` measures what it buys.
 
@@ -208,6 +208,36 @@ a full glossary the keyword ranking does better and fusion adds to it. The
 questions that still fail need three or four different articles at once,
 which one search can't return. A model calling the tool several times can.
 
+## Cited answers (optional)
+
+A model answering from `search_law` results types its own citations, and
+nothing checks that the sentence before "[Legea 7/1996, art. 28]" is what
+that article says. `jog_mcp.cited` uses the Claude API's citations feature
+instead: it retrieves the articles for a question, sends each one as its own
+document, and prints the answer with `[n]` after every cited piece and a
+source list built from the citations the API attached.
+
+```bash
+uv pip install -e '.[cited]'
+export ANTHROPIC_API_KEY=...     # needed; every run is billed by Anthropic
+.venv/bin/python -m jog_mcp.cited "Ce este uzufructul?" --quotes
+```
+
+- **The quotes are extracted, not written.** The API copies each quoted
+  passage out of the document, so it cannot be a paraphrase or an article the
+  model remembered. `--quotes` prints those exact words under each source.
+- **An uncited answer is asked again.** If articles were attached and the
+  reply cites none of them, the question goes once more to
+  `claude-sonnet-5-5`.
+- **Options.** `--model` (default `claude-opus-5-5`, or `JOG_MCP_CITED_MODEL`),
+  `--limit` (articles to retrieve, default 12) and `--glossary`, as for the
+  server.
+
+The limit: it retrieves once and the model cannot search again. A question
+whose answer is spread over articles that one search does not return gets a
+partial answer, which says what it couldn't cover. A model calling the MCP
+tools can search as many times as it needs.
+
 ## Refreshing the corpus
 
 ```bash
@@ -235,7 +265,7 @@ uv pip install -e '.[dev]'
 .venv/bin/pytest
 ```
 
-The 146 tests cover the parser against real portal markup, exact citation,
+The 164 tests cover the parser against real portal markup, exact citation,
 act-reference resolution, every repeal case (whole act, partial, agreement
 with the portal's own "Abrogat." stamps) and the security properties. They
 also run a question benchmark against the real corpus that checks each

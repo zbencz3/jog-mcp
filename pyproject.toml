@@ -17,7 +17,10 @@ keywords = ["mcp", "model-context-protocol", "romania", "cadastre", "law", "clau
 # Only needed to rebuild the corpus from legislatie.just.ro; serving it is
 # stdlib + the MCP SDK.
 fetch = ["requests>=2.31"]
-dev = ["pytest>=8.0", "requests>=2.31"]
+# Only for `python -m jog_mcp.cited`, which calls the Claude API; the server
+# never calls a model.
+cited = ["anthropic>=0.125"]
+dev = ["pytest>=8.0", "requests>=2.31", "anthropic>=0.125"]
 
 [project.scripts]
 jog-mcp = "jog_mcp.server:main"
