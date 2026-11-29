@@ -199,7 +199,7 @@ each needed article ranks, with no model involved:
 |---|---|---|---|
 | Keywords only | 2 | 3 | 6 |
 | Meaning only | 5 | 12 | 15 |
-| Fused, what `search_law` returns | 4 | 12 | 15 |
+| Fused, what `search_law` returns | 5 | 12 | 15 |
 
 Read it with two cautions. Twelve questions is a small set: one fact is five
 points, so it shows large effects and can't rank similar setups. And keywords
